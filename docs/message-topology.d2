@@ -1,0 +1,109 @@
+direction: down
+classes: {
+    producer: Producer
+    consumers: {
+        label: Consumers
+        style.multiple: true
+    }
+    exchange: {
+        shape: hexagon
+    }
+    classic_queue: {
+        shape: queue
+        style.fill: "#49c2c2"
+    }
+    quorum_queue: {
+        shape: queue
+        style.fill: "mediumseagreen"
+    }
+}
+
+vars: {
+    d2-legend: {
+        near: bottom-left
+        producer: {
+            label: Producer
+            class: producer
+        }
+        consumers: {
+            label: Consumers
+            class: consumers
+        }
+        exchange: {
+            label: Topic Exchange
+            class: exchange
+        }
+        classic_queue: {
+            label: Classic Queue
+            class: classic_queue
+        }
+        quorum_queue: {
+            label: Quorum Queue
+            class: quorum_queue
+        }
+    }
+}
+
+# Services
+client: {
+    label: Client
+    class: producer
+}
+worker: {
+    label: Worker
+    class: consumers
+}
+
+# Exchanges
+user_commands: {
+    label: user.commands
+    class: exchange
+}
+user_dlx: {
+    label: user.dlx
+    class: exchange
+}
+payment_commands: {
+    label: payment.commands
+    class: exchange
+}
+payment_dlx: {
+    label: payment.dlx
+    class: exchange
+}
+
+# Queues
+user_account_create: {
+    label: user.account.create.demo-service
+    class: classic_queue
+}
+user_dlq: {
+    label: user.dlq
+    class: classic_queue
+}
+payment_invoice_create: {
+    label: payment.invoice.create.demo-service
+    class: quorum_queue
+}
+payment_dlq: {
+    label: payment.dlq
+    class: quorum_queue
+}
+
+# Connections
+client -> user_commands
+user_commands -> user_account_create: user.account.create
+user_account_create -> worker
+user_account_create -> user_dlx: {
+    label: message rejected, ttl or maximum number of messages exceeded
+    style.stroke-dash: 3
+}
+user_dlx -> user_dlq
+client -> payment_commands
+payment_commands -> payment_invoice_create: payment.invoice.create
+payment_invoice_create -> worker
+payment_invoice_create -> payment_dlx: {
+    label: message rejected, ttl or maximum number of messages exceeded
+    style.stroke-dash: 3
+}
+payment_dlx -> payment_dlq

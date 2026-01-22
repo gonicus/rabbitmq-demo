@@ -1,0 +1,105 @@
+admin: {
+    label: Administrator
+    shape: person
+}
+
+producer: {
+    label: Producer
+}
+
+worker_pool: {
+    label: Worker-Pool
+    grid-columns: 5
+    worker_1: {
+        label: Worker-1
+    }
+    worker_2: {
+        label: Worker-2
+    }
+    worker_3: {
+        label: Worker-3
+    }
+    worker_4: {
+        label: Worker-4
+    }
+    worker_5: {
+        label: Worker-5
+    }
+}
+
+result_backend: {
+    label: Valkey
+    shape: cylinder
+}
+
+haproxy: {
+    label: HA-Proxy
+    shape: hexagon
+}
+
+rabbitmq_cluster: {
+    label: RabbitMQ-Cluster
+    rabbitmq_1 : {
+        label: RabbitMQ-1
+    }
+    rabbitmq_2 : {
+        label: RabbitMQ-2
+    }
+    rabbitmq_3 : {
+        label: RabbitMQ-3
+    }
+}
+
+monitoring: {
+    label: "Monitoring"
+    prometheus: {
+        label: Prometheus
+    }
+    grafana: {
+        label: Grafana
+    }
+}
+
+# Connections
+admin -> haproxy: {
+    label: "Access monitoring / HTTPS 8000"
+    style: {
+        stroke: red
+    }
+}
+producer -> haproxy: {
+    label: "Publishing jobs / AMQP 0-9-1 5672"
+    style: {
+        stroke: green
+    }
+}
+worker_pool -> haproxy: {
+    label: "Subscribe to queues / AMQP 0-9-1 5672"
+    style: {
+        stroke: green
+    }
+}
+rabbitmq_cluster -> worker_pool: {
+    label: "Push Messages / AMQP 0-9-1"
+    style: {
+        stroke: orange
+    }
+}
+haproxy -> rabbitmq_cluster: {
+    label: "Receive messages and subscribe / AMQP 0-9-1 5672"
+    style: {
+        stroke: green
+    } 
+}
+haproxy -> monitoring.grafana: {
+    label: "Serve monitoring data / HTTPS 3000"
+    style: {
+        stroke: red
+    }
+}
+producer -> result_backend: {
+    label: "Poll results / RESP 6379"
+}
+worker_pool -> result_backend: {
+    label: "Push results / RESP 6379"
+}

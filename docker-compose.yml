@@ -1,0 +1,95 @@
+services:
+  client:
+    build:
+      context: demo-service
+      dockerfile: Dockerfile
+    depends_on:
+      haproxy:
+        condition: service_started
+      result_backend:
+        condition: service_healthy
+    profiles:
+      - manual
+    environment:
+      REQUIRE_QUORUM_QEUEUS: ${REQUIRE_QUORUM_QEUEUS:-false}
+    env_file:
+      - ./config/client/config.env
+    entrypoint: ["demo-service"]
+  worker:
+    build:
+      context: demo-service
+      dockerfile: Dockerfile
+    command: celery -A demo_service.task worker -Q user.account.create.demo-service,payment.invoice.create.demo-service -l info --concurrency 1 --pool solo
+    environment:
+      REQUIRE_QUORUM_QEUEUS: ${REQUIRE_QUORUM_QEUEUS:-false}
+    env_file:
+      - ./config/worker/config.env
+    depends_on:
+      haproxy:
+        condition: service_started
+      result_backend:
+        condition: service_healthy
+    deploy:
+      replicas: 5
+    restart: unless-stopped
+  result_backend:
+    image: valkey/valkey:9.0.1
+    command: ["valkey-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      start_period: 1m
+      start_interval: 5s
+  rabbitmq-1:
+    # rabbitmq:4.2.1-management-alpine
+    image: rabbitmq@sha256:4c158536d8a1688c1bcf58573403471168542ecf5da914bb460eb36248e914b4
+    env_file:
+      - ./config/rabbitmq/config_shared.env
+      - ./config/rabbitmq/name_1.env
+    volumes:
+      - ./config/rabbitmq/rabbitmq.config:/etc/rabbitmq/rabbitmq.conf:ro
+      - ./config/rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
+  rabbitmq-2:
+    # rabbitmq:4.2.1-management-alpine
+    image: rabbitmq@sha256:4c158536d8a1688c1bcf58573403471168542ecf5da914bb460eb36248e914b4
+    env_file:
+      - ./config/rabbitmq/config_shared.env
+      - ./config/rabbitmq/name_2.env
+    volumes:
+      - ./config/rabbitmq/rabbitmq.config:/etc/rabbitmq/rabbitmq.conf:ro
+      - ./config/rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
+  rabbitmq-3:
+    # rabbitmq:4.2.1-management-alpine
+    image: rabbitmq@sha256:4c158536d8a1688c1bcf58573403471168542ecf5da914bb460eb36248e914b4
+    env_file:
+      - ./config/rabbitmq/config_shared.env
+      - ./config/rabbitmq/name_3.env
+    volumes:
+      - ./config/rabbitmq/rabbitmq.config:/etc/rabbitmq/rabbitmq.conf:ro
+      - ./config/rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
+  grafana:
+    # grafana/grafana-oss:12.2.0-17142428006
+    image: grafana/grafana-oss@sha256:e270cc17e9afb68d6f288dbc48df16c7f72320ea923aa1eab2776338b8528af8
+    env_file:
+      - ./config/grafana/config.env
+    volumes:
+      - ./config/grafana/dashboards:/etc/grafana/provisioning/dashboards
+      - ./config/grafana/datasources:/etc/grafana/provisioning/datasources
+  prometheus:
+    # prom/prometheus:v3.7.3
+    image: prom/prometheus@sha256:49214755b6153f90a597adcbff0252cc61069f8ab69ce8411285cd4a560e8038
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+    volumes:
+      - ./config/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+  haproxy:
+    # haproxy:3.3.0
+    image: haproxy@sha256:b15d4d6722360dc363501c29f089b37327489c1a9439479da126066d2a47935f
+    volumes:
+      - ./config/haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    ports:
+      - 127.0.0.1:8000:8000
+    depends_on:
+      - rabbitmq-1
+      - rabbitmq-2
+      - rabbitmq-3
+      - grafana

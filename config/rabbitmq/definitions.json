@@ -1,0 +1,142 @@
+{
+    "users": [
+        {
+            "name": "admin",
+            "password_hash": "PssFwvPb1yOM96424Hu2sdikYAqJgOYCMNqTeJBs6CAZ+BSB",
+            "hashing_algorithm": "rabbit_password_hashing_sha256",
+            "tags": [
+                "administrator"
+            ],
+            "limits": {}
+        }
+    ],
+    "vhosts": [
+        {
+            "name": "/",
+            "description": "Default virtual host",
+            "metadata": {
+                "description": "Default virtual host",
+                "tags": [],
+                "default_queue_type": "classic"
+            },
+            "tags": []
+        }
+    ],
+    "permissions": [
+        {
+            "user": "admin",
+            "vhost": "/",
+            "configure": ".*",
+            "write": ".*",
+            "read": ".*"
+        }
+    ],
+    "policies": [
+        {
+            "vhost": "/",
+            "name": "user.dlq.retention",
+            "pattern": "^user\\.dlq$",
+            "apply-to": "queues",
+            "definition": {
+                "max-length": 100000,
+                "message-ttl": 1209600000
+            },
+            "priority": 0
+        },
+        {
+            "vhost": "/",
+            "name": "user.dlx.ttl",
+            "pattern": "^user\\.(?!dlq$)",
+            "apply-to": "queues",
+            "definition": {
+                "dead-letter-exchange": "user.dlx",
+                "dead-letter-routing-key": "user.dlq",
+                "max-length": 100000,
+                "message-ttl": 60000
+            },
+            "priority": 0
+        },
+        {
+            "vhost": "/",
+            "name": "payment.dlq.retention",
+            "pattern": "^payment\\.dlq$",
+            "apply-to": "queues",
+            "definition": {
+                "max-length": 100000,
+                "message-ttl": 1209600000
+            },
+            "priority": 0
+        },
+        {
+            "vhost": "/",
+            "name": "payment.dlx.ttl",
+            "pattern": "^payment\\.(?!dlq$)",
+            "apply-to": "queues",
+            "definition": {
+                "dead-letter-exchange": "payment.dlx",
+                "dead-letter-routing-key": "payment.dlq",
+                "max-length": 100000,
+                "message-ttl": 600000
+            },
+            "priority": 0
+        }
+    ],
+    "queues": [
+        {
+            "name": "user.dlq",
+            "vhost": "/",
+            "durable": true,
+            "auto_delete": false,
+            "arguments": {
+                "x-queue-type": "classic"
+            }
+        },
+        {
+            "name": "payment.dlq",
+            "vhost": "/",
+            "durable": true,
+            "auto_delete": false,
+            "arguments": {
+                "x-queue-type": "quorum"
+            }
+        }
+    ],
+    "exchanges": [
+        {
+            "name": "user.dlx",
+            "vhost": "/",
+            "type": "topic",
+            "durable": true,
+            "auto_delete": false,
+            "internal": false,
+            "arguments": {}
+        },
+        {
+            "name": "payment.dlx",
+            "vhost": "/",
+            "type": "topic",
+            "durable": true,
+            "auto_delete": false,
+            "internal": false,
+            "arguments": {}
+        }
+    ],
+    "bindings": [
+        {
+            "source": "user.dlx",
+            "vhost": "/",
+            "destination": "user.dlq",
+            "destination_type": "queue",
+            "routing_key": "user.dlq",
+            "arguments": {}
+        },
+        {
+            "source": "payment.dlx",
+            "vhost": "/",
+            "destination": "payment.dlq",
+            "destination_type": "queue",
+            "routing_key": "payment.dlq",
+            "arguments": {}
+        }
+    ]
+}

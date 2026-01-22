@@ -1,0 +1,18 @@
+[project]
+name = "demo-service"
+version = "1.0.0"
+requires-python = ">=3.12"
+dependencies = [
+    "celery[redis]>=5.5.3,<6.0.0",
+    "kombu>=5.5.4,<6.0.0",
+]
+
+[project.scripts]
+demo-service = "demo_service.main:main"
+
+[build-system]
+requires = ["uv_build >= 0.9.9, <0.10.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "demo_service"
